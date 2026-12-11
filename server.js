@@ -17,7 +17,7 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json({ limit: "2mb" }));
 
-// -------------------- MYSQL CONNECTION POOL --------------------
+// -------------------- MYSQL CONNECTION POOL (WITH CLOUD TLS) --------------------
 
 const db = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
@@ -25,6 +25,10 @@ const db = mysql.createPool({
   user: process.env.DB_USER || "root",
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || "mokshith_shop",
+  ssl:
+    process.env.DB_HOST && process.env.DB_HOST !== "localhost"
+      ? { minVersion: "TLSv1.2", rejectUnauthorized: true }
+      : undefined,
   waitForConnections: true,
   connectionLimit: 50,
   maxIdle: 15,
@@ -780,7 +784,6 @@ app.get("/api/products", async (req, res) => {
 
     const where = conditions.join(" AND ");
 
-    // Interpolate validated integer limit/offset directly to avoid mysql2 stmt_execute argument errors
     const [[products], [[count]]] = await Promise.all([
       db.execute(
         `SELECT
